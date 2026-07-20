@@ -1,0 +1,21 @@
+# HW4 evidence — self-healing (2.4)
+# captured 2026-07-19T20:33:34-04:00
+
+$ kubectl delete pod trustbank-fraud-d74b6c845-ln4cw
+pod "trustbank-fraud-d74b6c845-ln4cw" deleted from default namespace
+
+$ kubectl get pods -l app=trustbank-fraud   (immediately after delete)
+NAME                              READY   STATUS    RESTARTS   AGE
+trustbank-fraud-d74b6c845-8784r   0/1     Running   0          2s
+trustbank-fraud-d74b6c845-nsnhh   1/1     Running   0          19m
+trustbank-fraud-d74b6c845-xh2m2   1/1     Running   0          19m
+
+$ kubectl get pods -l app=trustbank-fraud   (after recovery)
+NAME                              READY   STATUS    RESTARTS   AGE
+trustbank-fraud-d74b6c845-8784r   1/1     Running   0          23s
+trustbank-fraud-d74b6c845-nsnhh   1/1     Running   0          19m
+trustbank-fraud-d74b6c845-xh2m2   1/1     Running   0          19m
+
+$ kubectl get deploy trustbank-fraud
+NAME              READY   UP-TO-DATE   AVAILABLE   AGE
+trustbank-fraud   3/3     3            3           24m

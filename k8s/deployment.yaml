@@ -9,6 +9,7 @@ metadata:
     app: trustbank-fraud
     course: data789
     assignment: hw4
+    owner: burns24
 spec:
   replicas: 3                         # graded: exactly 3 replicas
   revisionHistoryLimit: 5
@@ -25,8 +26,12 @@ spec:
       labels:
         app: trustbank-fraud
         color: blue                    # only used by the blue-green variant (k8s/blue-green/)
-        # HW4: add  owner: <your-onyen>  here (and on the Deployment's metadata.labels above)
+        owner: burns24
     spec:
+      # Service named "redis" makes k8s inject legacy REDIS_PORT=tcp://<ip>:6379,
+      # which the app parses as int() and crashes on. Disable the injection; the
+      # app uses REDIS_HOST=redis (below) + default port 6379 instead.
+      enableServiceLinks: false
       containers:
         - name: fraud
           image: ghcr.io/rfsalas/trustbank-fraud:v1   # the provided P2 image (change if published elsewhere)
@@ -37,13 +42,20 @@ spec:
           env:
             - name: REDIS_HOST                   # the API reads customer features from Redis…
               value: "redis"                     # …at this Service name (see k8s/redis.yaml)
+          # Graceful shutdown: keep serving for a few seconds after being marked
+          # Terminating so kube-proxy removes this pod from Service endpoints BEFORE
+          # uvicorn stops — closes the last in-flight-request race during a roll (0 dropped).
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           resources:
             requests:                             # what the scheduler reserves
               cpu: "100m"
               memory: "128Mi"
-            limits:                               # hard ceiling. HW4: right-size these per the assignment
-              cpu: "500m"
-              memory: "256Mi"
+            limits:                               # right-sized per HW4 spec
+              cpu: "250m"                          # was 500m
+              memory: "192Mi"                      # was 256Mi
           # Probes hit GET /health — it returns 200 WITHOUT touching Redis, so pods
           # report Ready even before Redis is up.
           startupProbe:                           # allow a slow model-load to warm up (~150s)

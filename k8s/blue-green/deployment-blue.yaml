@@ -22,6 +22,7 @@ spec:
         app: trustbank-fraud-bg
         color: blue
     spec:
+      enableServiceLinks: false          # avoid k8s injecting REDIS_PORT=tcp://… (app crashes on it)
       containers:
         - name: fraud
           image: ghcr.io/rfsalas/trustbank-fraud:v1   # provided P2 image (v1 = current)

@@ -1,0 +1,18 @@
+# HW4 evidence — blue-green cutover + rollback (3.2)
+# captured 2026-07-19T20:55:01-04:00   service=trustbank-fraud-bg  url=http://192.168.49.2:30170
+
+1) initial selector (should be blue):
+   selector={"app":"trustbank-fraud-bg","color":"blue"}
+   /predict HTTP 200 <- /predict
+
+2) cut over to GREEN:
+service/trustbank-fraud-bg patched
+✅ trustbank-fraud-bg now routing to → green
+   selector={"app":"trustbank-fraud-bg","color":"green"}
+   /predict HTTP 200 <- /predict
+
+3) roll back to BLUE:
+service/trustbank-fraud-bg patched
+✅ trustbank-fraud-bg now routing to → blue
+   selector={"app":"trustbank-fraud-bg","color":"blue"}
+   /predict HTTP 200 <- /predict
