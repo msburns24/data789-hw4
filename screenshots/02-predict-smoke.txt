@@ -1,8 +1,0 @@
-# HW4 evidence — /predict smoke test (2.3)
-# captured 2026-07-19T20:33:23-04:00  via kubectl port-forward svc/trustbank-fraud 8080:80
-
-▶ POST http://localhost:8080/predict
-  HTTP 200
-  response:
-{"transaction_id":"txn-abc-001","fraud_probability":1.0,"is_fraud":1,"model_version":"sklearn-logreg-v1","latency_ms":5.3154}
-✅ /predict returned 200

@@ -3,16 +3,47 @@
 Answer each question in 2–3 sentences.
 
 ## 1. Rolling-update safety
-Why does the Deployment use `maxUnavailable: 0`, and what would change if it were `maxUnavailable: 1`?
 
-> `maxUnavailable: 0` (paired with `maxSurge: 1`) means Kubernetes brings a new pod up and waits for it to pass its readiness probe *before* it removes any old pod, so the Deployment never drops below its full 3 ready replicas during a roll — that's what keeps in-flight requests from being dropped. With `maxUnavailable: 1`, Kubernetes could terminate an old pod before its replacement is Ready, letting capacity dip to 2/3 mid-rollout; the roll finishes a bit faster but requests can be dropped or slowed during that window. We also added a `preStop: sleep 5` hook so a terminating pod is pulled from the Service endpoints before uvicorn stops, which closed the last 1-in-N race and got us to 0 dropped.
+Why does the Deployment use `maxUnavailable: 0`, and what would change if it
+were `maxUnavailable: 1`?
+
+> Using `maxUnavailable: 0` and `maxSurge: 1` means Kubernetes will wait for a
+> new pod to be fully ready before it removes old pods. The idea there is to
+> ensure we always have 3 replicates available at any time, never dropping to
+> 2 while bringing up new pods. If we didn't have that, we could possible drop
+> requests during the time when the new pod is fully ready, running and 2/3 of
+> the usual capacity. The hook `preStop: sleep 5` also helps so that uvicorn
+> will wait until the terminating pod is pulled from the Service endpoints
+> before stopping.
 
 ## 2. Health probes
+
 Why do the liveness/readiness probes target `/health` instead of `/predict`?
 
-> `/health` returns 200 cheaply without touching Redis or running the model, so it reports whether *this pod's* process is alive and ready — exactly what a probe should measure. Pointing probes at `/predict` would couple pod health to external dependencies: a Redis blip or a slow scoring path would fail the probe and trigger needless restarts (liveness) or yank the pod from the Service (readiness), turning a downstream hiccup into a self-inflicted outage. Practically, `/predict` also requires a POST body with a valid transaction, whereas probes issue simple GETs — `/health` is the right lightweight signal.
+> `/health` is an endpoint setup so we can quickly/cheaply tell if the pod is
+> running, or if we need to get it up again. Much simpler and less expensive
+> than calling the `/predict` endpoint. If we did that, we'd create some close
+> coupling between checking pod health and our external dependencies. If Redis
+> had a blip or if a scoring path slowed, the probe would fail and could
+> trigger a restart on the pod, or worse yank it from service. If that
+> happened, we would have gone from a downstream issue to a self-inflicted
+> outage. Also, `/predict` is setup to accept POST requests, with a body
+> containing a valid transaction to be handled, but obtaining a health check
+> comes down to a simple GET request instead, from which the 200 response gives
+> a natural signal of a healthy pod.
 
 ## 3. Autoscaling behavior
-Your HPA scales at 40% CPU up to 8 pods — if request volume doubled, what would you expect to happen, and what happens once it reaches the maximum?
 
-> As load rises, average CPU climbs past the 40%-of-request target, so the HPA computes `desiredReplicas = ceil(currentReplicas × currentUtilization ÷ target)` and scales out from the 3-replica floor toward 8, adding pods until average utilization settles back near 40%. Once it hits `maxReplicas: 8` it can't add any more capacity: CPU per pod keeps climbing above target, latency grows, and eventually requests queue up or time out. At that point the fix is to raise the max (and make sure the cluster/node pool has the CPU to back it), right-size the CPU request, or optimize the scoring path — the HPA alone can't scale past its ceiling.
+Your HPA scales at 40% CPU up to 8 pods — if request volume doubled, what would
+you expect to happen, and what happens once it reaches the maximum?
+
+> As we see load rise to those levels, the average CPU per pod starts to rise
+> proportionally, past the 40% target. HPA then keeps adding pods to try to get
+> the utilization down near 40% again (balancing the same load across more
+> pods). Ones it hits 8, however, we hit our cap -- HPA won't add any more
+> pods, so the load on each existing pod keeps rising. At that point we'd see
+> latencies start to grow, requests queue up, possible even some timeouts. To
+> fix this, we'd need to either (a) raise the max number of pods, (b) increase
+> our CPU, or (c) find a way to optimize the scoring path and decrease the avg
+> load for each request. When we reach that level, HPA has done its job, and
+> it's on us to get things balanced again.

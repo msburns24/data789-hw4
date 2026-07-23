@@ -33,7 +33,7 @@ new model versions without dropping a single transaction. Your task is to:
 
 - Deploy the fraud service to Kubernetes with at least 3 replicas
 - Add resource limits, health probes, and horizontal autoscaling
-- Expose it through a LoadBalancer and verify the /predict endpoint
+- Expose it through a LoadBalancer and verify the `/predict` endpoint
 - Update it to a new version with zero downtime (rolling update and blue-green)
 - Ship it to Azure and capture evidence of a working deployment
 
@@ -42,7 +42,7 @@ new model versions without dropping a single transaction. Your task is to:
 Everything you need is provided — you do not build the app from scratch. Get
 the kit one of two ways:
 
-- **GitHub template repo:** open github.com/rfsalas/data789-hw4, click "Use
+- **GitHub template repo:** open `github.com/rfsalas/data789-hw4`, click "Use
   this template" to create your own repo, then open it in GitHub Codespaces (or
   the included dev container) for a ready environment with kubectl, the Azure
   CLI, and Minikube already installed.
@@ -72,17 +72,18 @@ step-by-step runbook `README-hw4.md`) live in the kit.
 Deploy the provided fraud service, then make it production-ready. Start from
 the kit's baseline manifests and make these required changes:
 
-- Deploy with at least 3 replicas, CPU/memory requests and limits, and
+- **Deploy** with at least 3 replicas, CPU/memory requests and limits, and
   liveness + readiness probes
-- Right-size the container: set the CPU limit to 250m and the memory limit to
-  192Mi
-- Tag your work: add a label owner: `<your-onyen>` to the Deployment and its
-  pod template
-- Tune autoscaling: set the HPA to scale at 40% CPU utilization, up to a
+- **Right-size the container:** set the CPU limit to 250m and the memory limit
+  to 192Mi
+- **Tag your work:** add a label owner: `<your-onyen>` to the Deployment and
+  its pod template
+- **Tune autoscaling:** set the HPA to scale at 40% CPU utilization, up to a
   maximum of 8 replicas
-- Expose the service with a LoadBalancer and verify /predict returns a result
-- Demonstrate self-healing: delete one pod and capture Kubernetes automatically
-  recreating it (back to 3/3)
+- **Expose the service** with a LoadBalancer and verify `/predict` returns a
+  result
+- **Demonstrate self-healing:** delete one pod and capture Kubernetes
+  automatically recreating it (back to 3/3)
 
 ### Deliverables
 
